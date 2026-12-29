@@ -105,7 +105,8 @@ impl DungeonTask {
         match self.kind {
             DungeonTaskKind::Tower => exact_any(screen, &["秘境降妖", "秘境", "秘境入场"]),
             DungeonTaskKind::Ordinary => {
-                exact_any(screen, &["普通副本", "副本", "副本任务"]) && !screen.has("秘境降妖")
+                exact_any(screen, &["普通副本", "副本", "副本任务", "进入副本"])
+                    && !screen.has("秘境降妖")
             }
         }
     }
@@ -262,10 +263,9 @@ fn loading_screen(screen: &Screen) -> bool {
 }
 
 fn exact_any(screen: &Screen, labels: &[&str]) -> bool {
-    screen
-        .words
-        .iter()
-        .any(|word| word.p >= MIN_TEXT_CONFIDENCE && labels.iter().any(|label| word.t.trim() == *label))
+    screen.words.iter().any(|word| {
+        word.p >= MIN_TEXT_CONFIDENCE && labels.iter().any(|label| word.t.trim() == *label)
+    })
 }
 
 fn blocked_screen(screen: &Screen) -> Option<&'static str> {
