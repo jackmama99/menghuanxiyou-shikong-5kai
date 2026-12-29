@@ -22,6 +22,7 @@ pub enum InputError {
     UnsupportedPlatform,
     InvalidHandle,
     InvalidDimensions,
+    InsufficientWindows(usize),
     InvalidKey(u16),
     WindowApi { operation: &'static str, code: u32 },
 }
@@ -31,6 +32,9 @@ impl fmt::Display for InputError {
             Self::UnsupportedPlatform => f.write_str("后台窗口输入仅支持 Windows"),
             Self::InvalidHandle => f.write_str("无效的窗口句柄"),
             Self::InvalidDimensions => f.write_str("窗口客户区尺寸无效"),
+            Self::InsufficientWindows(count) => {
+                write!(f, "需要 5 个游戏窗口，当前只有 {count} 个")
+            }
             Self::InvalidKey(k) => write!(f, "无效的虚拟键码 0x{k:04X}"),
             Self::WindowApi { operation, code } => {
                 write!(f, "Win32 {operation} 失败（错误码 {code}）")
@@ -93,12 +97,29 @@ impl Native {
     pub fn map_point(x: i32, y: i32, width: i32, height: i32) -> Point {
         map_point(x, y, width, height)
     }
+    pub fn arrange_game_windows(work: Rect) -> Result<Vec<GameWindow>, InputError> {
+        arrange_game_windows(work)
+    }
 }
 pub fn find_game_windows() -> Vec<GameWindow> {
     find_windows("梦幻西游:时空", "mygame_x64r.exe")
 }
 pub fn find_windows(title: &str, exe: &str) -> Vec<GameWindow> {
     platform::find_windows(title, exe)
+}
+
+/// Arrange five windows using the existing 2+3 layout without activating them.
+pub fn arrange_game_windows(work: Rect) -> Result<Vec<GameWindow>, InputError> {
+    let windows = find_game_windows();
+    if windows.len() < 5 {
+        return Err(InputError::InsufficientWindows(windows.len()));
+    }
+    let layout =
+        crate::layout::TileLayout::two_plus_three(work).ok_or(InputError::InvalidDimensions)?;
+    for (window, cell) in windows.iter().take(5).zip(layout.cells) {
+        window.place_client(cell)?;
+    }
+    Ok(windows)
 }
 pub fn map_point(x: i32, y: i32, width: i32, height: i32) -> Point {
     if width <= 0 || height <= 0 {

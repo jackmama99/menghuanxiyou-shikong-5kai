@@ -4,11 +4,14 @@ use std::time::Duration;
 use wuji30_rust::ai::{validate_decision, AiAction, AiDecision, CommandPlanner};
 use wuji30_rust::coordinator::{FiveSlotSupervisor, SlotEvent, SLOT_COUNT};
 use wuji30_rust::daily_tasks::{DailyTask, DailyTaskKind};
+use wuji30_rust::dungeon_tasks::{DungeonTask, DungeonTaskKind};
 use wuji30_rust::engine::{SlotRunner, Task};
 use wuji30_rust::ghost_escort::{EscortTask, GhostTask};
 use wuji30_rust::journal::{JsonlJournal, SlotReceipt};
 use wuji30_rust::layout::{Rect, TileLayout};
-use wuji30_rust::native::find_game_windows;
+use wuji30_rust::native::{arrange_game_windows, find_game_windows};
+use wuji30_rust::native_tasks::{NativeTask, NativeTaskKind};
+use wuji30_rust::party_tasks::PartyTask;
 use wuji30_rust::single_tasks::{SingleTask, SingleTaskKind};
 use wuji30_rust::slot_io::NativeSlotIo;
 use wuji30_rust::tasks::{AiTask, ShimenTask};
@@ -51,6 +54,21 @@ fn main() {
         }
         return;
     }
+    if let Some(position) = args.iter().position(|arg| arg == "--arrange-five") {
+        let width = args
+            .get(position + 1)
+            .and_then(|value| value.parse::<i32>().ok())
+            .unwrap_or(2560);
+        let height = args
+            .get(position + 2)
+            .and_then(|value| value.parse::<i32>().ok())
+            .unwrap_or(1392);
+        match arrange_game_windows(Rect::new(0, 0, width, height)) {
+            Ok(windows) => println!("已按 2+3 排布 {} 个游戏窗口", windows.len().min(SLOT_COUNT)),
+            Err(error) => eprintln!("五开排布未执行：{error}"),
+        }
+        return;
+    }
     if let Some(position) = args.iter().position(|arg| arg == "--run-ai") {
         let goal = args
             .get(position + 1)
@@ -72,7 +90,7 @@ fn main() {
         return;
     }
     println!("无极 3.0 Rust AI 版核心已就绪");
-    println!("使用 --self-test 检查核心，--list-windows 枚举窗口，--run-ai 任务名 启动一路 AI，--run-five-ai 任务名启动五路 AI");
+    println!("使用 --self-test 检查核心，--list-windows 枚举窗口，--arrange-five 宽 高 排布窗口，--run-ai 任务名启动一路 AI，--run-five-ai 任务名启动五路 AI");
 }
 
 fn reader_and_planner(args: &[String]) -> (PathBuf, String, Option<String>) {
@@ -136,7 +154,21 @@ fn make_task(
     if !force_ai && (goal.contains("运镖") || goal.contains("押镖")) {
         return Box::new(EscortTask::new());
     }
+    if !force_ai && goal.contains("秘境") {
+        return Box::new(DungeonTask::new(DungeonTaskKind::Tower));
+    }
+    if !force_ai && (goal.contains("副本") || goal.contains("挑战")) {
+        return Box::new(DungeonTask::new(DungeonTaskKind::Ordinary));
+    }
+    if !force_ai
+        && (goal.contains("退出队伍") || goal.contains("退队") || goal.contains("队伍释放"))
+    {
+        return Box::new(PartyTask::new());
+    }
     if !force_ai {
+        if let Ok(kind) = goal.parse::<NativeTaskKind>() {
+            return Box::new(NativeTask::new(kind));
+        }
         if let Ok(kind) = goal.parse::<SingleTaskKind>() {
             if matches!(kind, SingleTaskKind::TreasureMap) {
                 return Box::new(SingleTask::new(kind));

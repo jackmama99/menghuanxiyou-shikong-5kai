@@ -6,7 +6,7 @@
 
 - `work/wuji30/src` 是阶段二 C# 重写版，已有窗口管理、Reader 通道、有限重试、活动列表参加和师门全流程。
 - `work/wuji30/optimized_refactor/DreamTile` 是功能最完整的 C# 优化版，包含单人日常、五开编排、问答、帮派、队伍、副本、日志和恢复能力。
-- `work/wuji30/rust_rewrite` 是当前 Rust AI-first 工程。现有 `ai.rs`、`engine.rs`、`layout.rs`、`screen.rs`、`tasks.rs`、`single_tasks.rs`、`daily_tasks.rs`、`ghost_escort.rs`、`journal.rs`、`native.rs`、`reader.rs`、`slot_io.rs`、`gui.rs` 和五路 `coordinator.rs`。Win32 后台输入、Reader 协议、AI 外部适配器、一路面板、JSONL 日志和五路调度已接入。师门、宝图、捉鬼、普通运镖和低风险日常已有单窗口基础状态机，三界与科举有离线题面状态机，秘境、副本、队伍编排和其他 Native 活动仍按下面的迁移卡推进。
+- `work/wuji30/rust_rewrite` 是当前 Rust AI-first 工程。现有 `ai.rs`、`engine.rs`、`layout.rs`、`screen.rs`、`tasks.rs`、`single_tasks.rs`、`daily_tasks.rs`、`ghost_escort.rs`、`dungeon_tasks.rs`、`party_tasks.rs`、`native_tasks.rs`、`journal.rs`、`native.rs`、`reader.rs`、`slot_io.rs`、`gui.rs` 和五路 `coordinator.rs`。Win32 后台输入、Reader 协议、AI 外部适配器、一路面板、JSONL 日志、三路 OCR 门控和五路调度已接入。师门、宝图、捉鬼、普通运镖、低风险日常、秘境基础路径、普通副本基础路径、队伍安全释放和 Native 活动入口已有单窗口状态机，复杂队伍编排和其他高风险分支仍按下面的迁移卡推进。
 
 状态含义如下。
 
@@ -28,7 +28,7 @@
 | `src/ActivityList.cs` | 活动入口、列表行匹配、参加按钮几何、宝图/三界/科举/捉鬼别名 | `ActivityJoinTask` 有简化别名匹配，宝图/捉鬼/运镖模块做同一行配对 | 部分迁移，必须补滚动复核 |
 | `src/MasterTask.cs` | 师门面板、去完成/选择卡、对话、战斗等待、结算、受限 ESC 收尾 | `tasks.rs` 已有一路基础师门状态机，覆盖领取、去完成、自动选项、受限任务物品购买/上交、奖励确认和结束。复杂对话、战斗和不确定分支会停手 | P0 一路已具备离线闭环，待真实账号逐阶段验收 |
 | `src/MainForm.cs` | 单号和五开按钮、槽位状态、停止/关闭、日志框、Dashboard 启动 | `main.rs` 默认 `--run-ai` 一路，`--run-five-ai` 显式五路，`gui.rs` 是一路原生面板 | P1，先验收一路再扩展五路 UI |
-| `src/DashboardLauncher.cs` | 启动本地只读中控台 | Rust 已有 JSONL 槽位回执，完整只读 Dashboard 尚未迁移 | P2，沿用现有 Python 面板或以 Rust 只读服务替代 |
+| `src/DashboardLauncher.cs` | 启动本地只读中控台 | Rust 已有 JSONL 槽位回执、一路面板和窗口扫描，完整只读 Dashboard 尚未迁移 | P2，沿用现有 Python 面板或以 Rust 只读服务替代 |
 
 ## 3. 迁移顺序
 
@@ -287,9 +287,9 @@ Rust 仅能点击活动列表里的“运镖”参加入口，不会读 `0/3`、
 | 趣闻鉴赏 | `NewsGuard.cs`, `NewsSession.cs`, `NewsView.cs`, `FinalSweep.cs` | P2 | `daily_tasks.rs` 已有入口，点赞/关注/公开动作停手 |
 | 活跃领奖与日常盘点 | `LotteryBar.cs`, `ActivityReview.cs`, `DailyPlan.cs`, `QuickAudit.cs`, `RoundReceipt.cs` | P2 | `daily_tasks.rs` 已有双帧只读盘点，不自动领取 |
 | 刮刮乐与福利 | `ScratchSession.cs`, `ScratchView.cs`, `TrialPanels.cs`, `WelfareIcon.cs`, `LotteryBar.cs` | P2 | `daily_tasks.rs` 已有明确刮奖和结果词基础路径 |
-| 秘境降妖 | `TowerSession.cs`, `TowerLobby.cs`, `TowerExtra.cs`, `TowerSkills.cs`, `TowerSkillIcon.cs`, `MgTower27.cs`, `SkillGrid.cs`, `SkillScreen.cs`, `TrialPanels.cs` | P2 | 未迁移 |
-| 队伍与副本 | `PartyAssembly.cs`, `TeamAdvice.cs`, `TeamCare.cs`, `TeamRelease.cs`, `TeamTactics.cs`, `DungeonAdvice.cs`, `DungeonCoach.cs`, `DungeonController.cs`, `DungeonCues.cs`, `DungeonHistory.cs`, `DungeonLessons.cs`, `DungeonPair.cs`, `CornerRoute.cs`, `CornerGeometry.cs`, `QuestSidebar.cs`, `TemporaryBag.cs` | P2 | 未迁移，必须先有五开回执和队伍安全门 |
-| 其他 Native 活动 | `NativeTask.cs`, `NativeRuns.cs`, `MgClient27.cs`, `MgBag27.cs`, `MgCatalog28.cs`, `MgGhost28.cs`, `MgPanel27.cs`, `MgPlan27.cs`, `MgRoute28.g.cs`, `MgSource27.g.cs`, `MgTower27.cs`, `JadeDirector.cs` | P2 | 保持外部 worker 隔离，逐项迁移 |
+| 秘境降妖 | `TowerSession.cs`, `TowerLobby.cs`, `TowerExtra.cs`, `TowerSkills.cs`, `TowerSkillIcon.cs`, `MgTower27.cs`, `SkillGrid.cs`, `SkillScreen.cs`, `TrialPanels.cs` | P2 | `dungeon_tasks.rs` 已有进入、继续、下一关和结算基础路径，技能选择不清停手 |
+| 队伍与副本 | `PartyAssembly.cs`, `TeamAdvice.cs`, `TeamCare.cs`, `TeamRelease.cs`, `TeamTactics.cs`, `DungeonAdvice.cs`, `DungeonCoach.cs`, `DungeonController.cs`, `DungeonCues.cs`, `DungeonHistory.cs`, `DungeonLessons.cs`, `DungeonPair.cs`, `CornerRoute.cs`, `CornerGeometry.cs`, `QuestSidebar.cs`, `TemporaryBag.cs` | P2 | `party_tasks.rs` 已有安全退队和单人回执，完整五开队伍编排仍待迁移 |
+| 其他 Native 活动 | `NativeTask.cs`, `NativeRuns.cs`, `MgClient27.cs`, `MgBag27.cs`, `MgCatalog28.cs`, `MgGhost28.cs`, `MgPanel27.cs`, `MgPlan27.cs`, `MgRoute28.g.cs`, `MgSource27.g.cs`, `MgTower27.cs`, `JadeDirector.cs` | P2 | `native_tasks.rs` 已有低风险入口目录，外部 worker 和高风险活动仍隔离 |
 
 ### 视图、弹窗、背包、菜单和辅助模块
 
