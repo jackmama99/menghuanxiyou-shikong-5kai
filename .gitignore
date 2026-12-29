@@ -1,0 +1,20 @@
+# Rust build output and packaged runtime
+/target/
+/out/
+/Reader/
+*.exe
+*.zip
+*.log
+*.tmp
+*.status
+*.rsp
+
+# Local IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local runtime state
+.env
+.env.*
