@@ -1,5 +1,6 @@
 use std::env;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use wuji30_rust::ai::{validate_decision, AiAction, AiDecision, CommandPlanner};
 use wuji30_rust::coordinator::{FiveSlotSupervisor, SlotEvent, SLOT_COUNT};
@@ -15,6 +16,35 @@ use wuji30_rust::party_tasks::PartyTask;
 use wuji30_rust::single_tasks::{SingleTask, SingleTaskKind};
 use wuji30_rust::slot_io::NativeSlotIo;
 use wuji30_rust::tasks::{AiTask, ShimenTask};
+
+static STOP_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(windows)]
+unsafe extern "system" fn console_handler(signal: u32) -> i32 {
+    if signal == 0 || signal == 2 {
+        STOP_REQUESTED.store(true, Ordering::Release);
+        1
+    } else {
+        0
+    }
+}
+
+#[cfg(windows)]
+fn install_console_handler() {
+    unsafe {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn SetConsoleCtrlHandler(
+                handler: Option<unsafe extern "system" fn(u32) -> i32>,
+                add: i32,
+            ) -> i32;
+        }
+        let _ = SetConsoleCtrlHandler(Some(console_handler), 1);
+    }
+}
+
+#[cfg(not(windows))]
+fn install_console_handler() {}
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -197,6 +227,8 @@ fn write_journal(slot: usize, action: &str, result: &str) {
 }
 
 fn run_ai_one(goal: String, args: &[String]) {
+    STOP_REQUESTED.store(false, Ordering::Release);
+    install_console_handler();
     let windows = find_game_windows();
     if windows.is_empty() {
         eprintln!("没有发现游戏窗口，一路 AI 暂不启动。先打开一个游戏窗口，再重试。");
@@ -226,12 +258,19 @@ fn run_ai_one(goal: String, args: &[String]) {
         make_task(&goal, slot + 1, &reader_dir, &ai_program, &ai_args, false)
     };
     let task_name = task.name().to_owned();
-    let result = runner.run(&mut io, &mut *task, &|| false, 600);
+    let result = runner.run(
+        &mut io,
+        &mut *task,
+        &|| STOP_REQUESTED.load(Ordering::Acquire),
+        600,
+    );
     write_journal(slot, &task_name, &result.to_string());
     println!("{}号 {}", slot + 1, result);
 }
 
 fn run_ai_five(goal: String, args: &[String]) {
+    STOP_REQUESTED.store(false, Ordering::Release);
+    install_console_handler();
     let windows = find_game_windows();
     if windows.len() < SLOT_COUNT {
         eprintln!(
@@ -262,13 +301,21 @@ fn run_ai_five(goal: String, args: &[String]) {
         }
     }
     let mut finished = 0usize;
+    let mut task_names = vec![String::new(); SLOT_COUNT];
     while finished < expected {
+        if STOP_REQUESTED.load(Ordering::Acquire) {
+            supervisor.stop_all();
+        }
         std::thread::sleep(Duration::from_millis(200));
         for event in supervisor.drain_events() {
             match event {
-                SlotEvent::Started { slot, task } => println!("{}号开始 {}", slot + 1, task),
+                SlotEvent::Started { slot, task } => {
+                    task_names[slot] = task.clone();
+                    println!("{}号开始 {}", slot + 1, task)
+                }
                 SlotEvent::Log { slot, line } => println!("{}号 {}", slot + 1, line),
                 SlotEvent::Finished { slot, result } => {
+                    write_journal(slot, &task_names[slot], &result.to_string());
                     println!("{}号 {}", slot + 1, result);
                     finished += 1;
                 }

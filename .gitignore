@@ -18,3 +18,8 @@ Thumbs.db
 # Local runtime state
 .env
 .env.*
+
+# Local avatar drafts
+avatar-*.png
+avatar-*.jpg
+
