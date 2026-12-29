@@ -1,15 +1,6 @@
-// Keep this focused integration test self contained until the application
-// chooses where to export the new module from lib.rs.
-#[path = "../src/dungeon_tasks.rs"]
-mod dungeon_tasks;
-#[path = "../src/engine.rs"]
-mod engine;
-#[path = "../src/screen.rs"]
-mod screen;
-
-use dungeon_tasks::{DungeonTask, DungeonTaskKind};
-use engine::{MoveKind, Task};
-use screen::{Screen, Word};
+use wuji30_rust::dungeon_tasks::{DungeonTask, DungeonTaskKind};
+use wuji30_rust::engine::{MoveKind, Task};
+use wuji30_rust::screen::{Screen, Word};
 
 fn frame(tag: &str, words: &[(&str, i32, i32)]) -> Screen {
     Screen {
