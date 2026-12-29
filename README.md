@@ -1,4 +1,4 @@
-# 梦幻西游5开助手 · Rust AI 版
+# 梦幻西游时空区五开助手 · Rust AI 版
 
 这一目录是新 Rust 工程，不覆盖旧 C# 版本和已经交付的 v4 包。
 
@@ -93,3 +93,4 @@ Wuji30-RustAI.exe --run-five-ai "宝图任务" --reader .\Reader\_internal --ai-
 ## Codex 参与标注
 
 本项目允许 Codex 参与代码实现、重构、测试、审查和发布。相关 Pull Request 使用 `codex-assisted` 标签，并在描述中写明参与范围。最终合并仍由维护者审核。详细规则见 [CODEX.md](CODEX.md)。
+
