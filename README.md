@@ -89,3 +89,7 @@ Wuji30-RustAI.exe --run-five-ai "宝图任务" --reader .\Reader\_internal --ai-
 ## 公开仓库说明
 
 仓库只保存 Rust 源码、测试、文档和 CI 配置。Reader 运行时、Windows 发布程序、日志和压缩包不进入 Git。可运行包由本地验收后单独发布。
+
+## Codex 参与标注
+
+本项目允许 Codex 参与代码实现、重构、测试、审查和发布。相关 Pull Request 使用 `codex-assisted` 标签，并在描述中写明参与范围。最终合并仍由维护者审核。详细规则见 [CODEX.md](CODEX.md)。
